@@ -12,6 +12,12 @@ def main(page: ft.Page):
     senha_atual = ""
     is_dark = False
 
+    # Lista básica de palavras (não usada mais, mas pode aproveitar depois se quiser reativar passphrase)
+    palavras = [
+        "lua", "sol", "estrela", "terra", "mar", "vento", "fogo", "arvore",
+        "cachorro", "gato", "livro", "musica", "flor", "pedra", "rio", "nuvem"
+    ]
+
     # ---------- Funções ----------
     def gerar_senha_customizada(e):
         nonlocal senha_atual
@@ -39,17 +45,61 @@ def main(page: ft.Page):
 
     def gerar_senha_dificuldade(nivel):
         nonlocal senha_atual
-        if nivel == "baixa":
-            caracteres = string.ascii_lowercase
-            comprimento = 6
-        elif nivel == "media":
-            caracteres = string.ascii_lowercase + string.ascii_uppercase + string.digits
-            comprimento = 10
-        elif nivel == "alta":
-            caracteres = string.ascii_letters + string.digits + string.punctuation
-            comprimento = 16
+        comprimento = int(slider.value)
+        caracteres = ""
 
-        senha = "".join(random.choice(caracteres) for _ in range(comprimento))
+        # Respeitar switches selecionados 
+        if upper_switch.value:
+            caracteres += string.ascii_uppercase
+        if lower_switch.value:
+            caracteres += string.ascii_lowercase
+        if numbers_switch.value:
+            caracteres += string.digits
+        if symbols_switch.value:
+            caracteres += string.punctuation
+
+        # Se nenhum switch foi marcado, aplica comportamento padrão por nível
+        if not caracteres:
+            if nivel == "baixa":
+                caracteres = string.ascii_lowercase
+            elif nivel == "media":
+                caracteres = string.ascii_lowercase + string.ascii_uppercase + string.digits
+            elif nivel == "alta":
+                caracteres = string.ascii_letters + string.digits + string.punctuation
+
+        if caracteres:
+            senha = "".join(random.choice(caracteres) for _ in range(comprimento))
+            senha_output.value = senha
+            senha_atual = senha
+            copiar_btn.visible = True
+            page.update()
+
+    # --------- NOVA FUNÇÃO (substitui passphrase) ---------
+    def gerar_pronunciavel(e):
+        nonlocal senha_atual
+        comprimento = int(slider.value)  # slider define o tamanho da senha
+        senha = ""
+
+        vogais = "aeiou"
+        consoantes = "bcdfghjklmnpqrstvwxyz"
+
+        # Alterna consoante + vogal até atingir o comprimento
+        for i in range(comprimento):
+            if i % 2 == 0:
+                senha += random.choice(consoantes)
+            else:
+                senha += random.choice(vogais)
+
+        # Respeita switches extras
+        if upper_switch.value:
+            senha = senha.capitalize()  # Primeira letra maiúscula
+
+        if numbers_switch.value:
+            senha += str(random.randint(10, 99))  # adiciona número no final
+
+        if symbols_switch.value:
+            senha += random.choice("!@#$%&*")  # adiciona símbolo no final
+
         senha_output.value = senha
         senha_atual = senha
         copiar_btn.visible = True
@@ -90,7 +140,7 @@ def main(page: ft.Page):
         read_only=True,
         width=280,
         text_align=ft.TextAlign.CENTER,
-        bgcolor=ft.Colors.ON_SURFACE_VARIANT
+        bgcolor=ft.Colors.WHITE
     )
 
     text_display = ft.Text(
@@ -165,6 +215,14 @@ def main(page: ft.Page):
         width=90
     )
 
+    gerar_pronunciavel_btn = ft.ElevatedButton(
+        text="PRONUNCIÁVEL",
+        on_click=gerar_pronunciavel,
+        color=ft.Colors.ON_PRIMARY,
+        bgcolor=ft.Colors.PURPLE,
+        width=140
+    )
+
     # ---------- Layout ----------
     page.add(
         ft.Column(
@@ -177,7 +235,7 @@ def main(page: ft.Page):
                 preferencias_column,
                 gerar_custom_btn,
                 ft.Row(
-                    controls=[gerar_baixa_btn, gerar_media_btn, gerar_alta_btn],
+                    controls=[gerar_baixa_btn, gerar_media_btn, gerar_alta_btn, gerar_pronunciavel_btn],
                     alignment=ft.MainAxisAlignment.CENTER,
                     spacing=10
                 )
